@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lab Maya Biologi - Mutasi Gen</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0b3954;--ink:#0d1b2a;--line:#9fb3c2;--green:#1b7f3b;--blue:#0d47a1;--purple:#6a1b9a;--orange:#d84315;--red:#c62828;--muted:#3b4b59}
+html,body{width:100%;height:100%;overflow:hidden;background:#07121b}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;color:var(--ink);-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:linear-gradient(#f1f6fa,#e2ecf3);overflow:hidden;-webkit-user-select:none;user-select:none}
+
+/* ===== Top bar ===== */
+#top{position:absolute;left:0;top:0;width:1280px;height:56px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:4px solid var(--green)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{font-size:30px}
+.brand b{font-size:19px;display:block;line-height:1.1}
+.brand small{font-size:12px;color:#d3ebf8;display:block}
+.prog{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.pbar{width:260px;height:14px;border-radius:8px;background:#27506b;overflow:hidden;border:1px solid #7fb0cc}
+.pbar i{display:block;height:100%;width:0;background:#4ade80;transition:width .4s}
+
+/* ===== Panels ===== */
+.panel,.box{background:#fff;border:2px solid var(--line);border-radius:12px}
+.panel{position:absolute}
+.ptitle{font-weight:800;font-size:13px;color:var(--navy);padding:7px 12px 3px;letter-spacing:.3px;display:flex;justify-content:space-between;align-items:baseline}
+.ptitle small{font-weight:600;color:var(--muted);font-size:11px}
+#left{left:8px;top:64px;width:244px;height:648px}
+#bench{left:260px;top:64px;width:640px;height:236px;overflow:hidden}
+#obs{left:260px;top:308px;width:640px;height:404px;overflow:hidden}
+#right{position:absolute;left:908px;top:64px;width:364px;height:648px;display:flex;flex-direction:column;gap:8px}
+
+/* ===== Palette items ===== */
+.item{height:62px;margin:4px 8px;border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 8px;background:#f6fafc;cursor:grab;touch-action:none;position:relative;transition:background .15s,border-color .15s}
+.item:hover{border-color:var(--navy);background:#eaf4fb}
+.item.sel{border-color:var(--green);background:#e6f6ea}
+.item.sel::after{content:"✓";position:absolute;right:8px;top:4px;color:var(--green);font-weight:900;font-size:15px}
+.item.dragging{opacity:.4}
+.item .ic{font-size:28px;width:38px;text-align:center;flex:none}
+.item .tx b{font-size:13px;display:block;line-height:1.2}
+.item .tx small{font-size:11px;color:var(--muted);line-height:1.2;display:block}
+.ghost{position:absolute;z-index:60;pointer-events:none;background:#fff;border:3px solid var(--navy);border-radius:10px;padding:6px 12px;font-weight:800;font-size:14px;box-shadow:0 10px 22px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.ghost span{font-size:26px}
+
+/* ===== Bench ===== */
+.zone{position:absolute;top:34px;width:190px;height:150px;border:3px dashed #7a93a6;border-radius:14px;background:repeating-linear-gradient(45deg,#f6fafc,#f6fafc 10px,#edf4f8 10px,#edf4f8 20px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;transition:border-color .15s,background .15s}
+#zoneTool{left:12px}
+#zoneDish{left:438px}
+.zone.filled{border-style:solid;border-color:var(--navy);background:#fff}
+.zone.hot{border-color:var(--green);background:#e6f6ea}
+.zone .zl{position:absolute;left:8px;top:4px;font-size:11px;font-weight:800;color:var(--navy);letter-spacing:.5px}
+.zone .big{font-size:50px;line-height:1.1}
+.zone b{font-size:14px;margin-top:2px}
+.zone small{font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
+.zone .ph{font-size:13px;font-weight:700;color:#4f6577}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+#beamBox{position:absolute;left:208px;top:60px;width:224px;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#beam{width:100%;height:12px;border-radius:8px;opacity:0;background:repeating-linear-gradient(90deg,var(--bc,#a855f7) 0 14px,transparent 14px 26px);transition:height .15s,opacity .15s}
+#beam.run{animation:beamMove .45s linear infinite}
+@keyframes beamMove{to{background-position:26px 0}}
+#beamLbl{font-size:11px;font-weight:700;color:var(--muted);text-align:center;min-height:14px}
+.dishC{width:84px;height:84px;border-radius:50%;border:4px solid #78909c;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-size:38px;transition:background .3s,border-color .3s;margin-bottom:2px}
+.dishC.c0{background:#c8f7d4;border-color:#2e7d32}
+.dishC.c1{background:#fff3b0;border-color:#c79100}
+.dishC.c2{background:#ffd5a8;border-color:#e65100}
+.dishC.c3{background:#ffb3b3;border-color:#b71c1c}
+.dishC.fh{animation:fh .5s}
+.dishC.fr{animation:fr .5s}
+@keyframes fh{0%{box-shadow:0 0 0 0 rgba(198,40,40,.9)}100%{box-shadow:0 0 0 24px rgba(198,40,40,0)}}
+@keyframes fr{0%{box-shadow:0 0 0 0 rgba(27,127,59,.9)}100%{box-shadow:0 0 0 24px rgba(27,127,59,0)}}
+#strip{position:absolute;left:12px;right:12px;top:190px;height:40px;display:flex;gap:12px;align-items:center;background:#f1f6fa;border:2px solid #cddae4;border-radius:10px;padding:0 10px}
+.sc{display:flex;flex-direction:column;justify-content:center;font-size:11px;color:var(--muted);font-weight:700}
+.sc b{font-size:15px;color:var(--ink)}
+.sc.g{flex:1}
+.sc.p{width:170px}
+.gbar{height:12px;background:#cfd8dc;border-radius:7px;overflow:hidden;border:1px solid #90a4ae;margin-top:2px}
+.gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ade80,#facc15,#ef4444);transition:width .25s}
+.gbar i.run{background:#0d47a1;transition:none}
+.sc small{font-size:11px}
+
+/* ===== Observation ===== */
+#tabs{display:flex;gap:4px;padding:6px 8px 0;border-bottom:2px solid var(--line)}
+.tab{border:2px solid var(--line);border-bottom:none;background:#e6eef4;color:var(--ink);font-weight:800;font-size:13px;padding:7px 14px;border-radius:10px 10px 0 0}
+.tab.act{background:var(--navy);border-color:var(--navy);color:#fff}
+#tabBody{position:absolute;left:0;right:0;top:40px;bottom:0;overflow-y:auto;padding:8px 12px 12px;font-size:13px;-webkit-user-select:text;user-select:text}
+.empty{text-align:center;padding:50px 30px;font-size:14px;color:var(--muted);line-height:1.6}
+.gline{font-size:13px;margin-bottom:4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);margin-bottom:4px;align-items:center;font-weight:600}
+.legend .lg{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:3px;color:#fff;font:700 10px ui-monospace,Menlo,Consolas,monospace}
+.chunk{display:grid;grid-template-columns:40px 1fr;margin-bottom:3px}
+.rl{font-size:11px;font-weight:800;color:var(--navy);display:flex;align-items:center;height:22px}
+.row{display:block;white-space:nowrap;height:22px;margin-bottom:1px}
+.row.mk{height:14px}
+.b{display:inline-block;width:20px;height:22px;line-height:22px;text-align:center;font:700 12px ui-monospace,Menlo,Consolas,monospace;color:#fff;margin-right:1px;border-radius:3px;vertical-align:top}
+.b.A{background:#c62828}.b.T{background:#1565c0}.b.G{background:#2e7d32}.b.C{background:#b45309}
+.b.odd{filter:brightness(.78)}
+.b.gap{background:#fff;border:1px dashed #90a4ae;color:#d84315;filter:none;line-height:20px}
+.b.mS,.b.mI,.b.mD{box-shadow:0 0 0 2px #ffd600,0 0 0 3.5px #111;position:relative;z-index:1}
+.mkc{display:inline-block;width:20px;margin-right:1px;text-align:center;font-size:11px;font-weight:900;line-height:14px}
+.mkc.S{color:var(--blue)}.mkc.I{color:var(--purple)}.mkc.D{color:var(--orange)}
+.prow{margin-top:5px}
+.pl{font-size:12px;font-weight:800;color:var(--navy);margin-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:3px}
+.chip{width:44px;height:38px;border:2px solid #455a64;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.chip small{font:600 10px ui-monospace,Menlo,Consolas,monospace}
+.chip b{font-size:12px}
+.chip.orig{background:#dbeafe;border-color:#1d4ed8}
+.chip.same{background:#dcfce7;border-color:#15803d}
+.chip.diff{background:#c62828;color:#fff;border-color:#7f1d1d}
+.chip.extra{background:#6a1b9a;color:#fff;border-color:#3f0f5c}
+.chip.stp{background:#111;color:#fff;border-color:#000}
+.chip.stp.diff{border-color:#ff1744;box-shadow:0 0 0 2px #ff1744}
+.note{font-size:12px;padding:6px 8px;border-radius:7px;font-weight:600}
+.note.bad{background:#ffe0e0;color:#7f1d1d;border:1px solid #c62828}
+.sum{margin-top:8px;padding:8px 10px;border:3px solid;border-radius:10px;background:#fbfdff;line-height:1.5}
+.logh{font-weight:800;color:var(--navy);margin:8px 0 3px}
+.log{list-style:none}
+.log li{padding:4px 6px;border-left:5px solid #90a4ae;background:#f5f8fa;margin-bottom:3px;font-size:12px;line-height:1.4;border-radius:0 6px 6px 0}
+.log li .tag{display:inline-block;font-weight:900;font-size:10px;padding:1px 6px;border-radius:9px;color:#fff;margin-right:4px;background:#546e7a}
+.log li.s{border-color:var(--blue)}.log li.s .tag{background:var(--blue)}
+.log li.i{border-color:var(--purple)}.log li.i .tag{background:var(--purple)}
+.log li.d{border-color:var(--orange)}.log li.d .tag{background:var(--orange)}
+.log li.rep{border-color:var(--green)}.log li.rep .tag{background:var(--green)}
+.log li.none{border-color:var(--green)}.log li.none .tag{background:var(--green)}
+
+/* ===== Compare ===== */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--navy);color:#fff;padding:5px 3px;font-size:11px}
+td{border-bottom:1px solid #cfd8dc;padding:5px 3px;text-align:center}
+.brow{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}
+.bl{width:118px;font-weight:700;flex:none}
+.bwrap{flex:1;background:#f1f5f8;border-radius:6px;height:20px;position:relative}
+.bar{height:20px;background:#b0bec5;border-radius:6px;display:flex;overflow:hidden;min-width:4px}
+.bar i{display:block;height:100%}
+.bar i.s{background:var(--blue)}.bar i.i{background:var(--purple)}.bar i.d{background:var(--orange)}
+.bv{width:56px;font-weight:800;text-align:right;flex:none}
+.cmpbox{margin-top:8px;padding:8px 10px;background:#fff8e1;border:2px solid #f9a825;border-radius:10px;line-height:1.55}
+.mini{font-size:12px;border:2px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-weight:700}
+
+/* ===== Conclusion ===== */
+h3.sec{font-size:14px;color:var(--navy);margin:10px 0 4px;border-bottom:2px solid #cddae4;padding-bottom:2px}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.kv span{background:#e6f1f8;border:1px solid #9cc0d6;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700}
+ul.cl{margin-left:18px;line-height:1.55}
+ul.cl li{margin-bottom:3px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.card{border:2px solid #cddae4;background:#fafcfd;border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.45}
+.card b{display:block;font-size:13px;color:var(--navy)}
+.qq{margin:6px 0;padding:8px;border:2px solid #cddae4;border-radius:10px;background:#fcfdfe}
+.qq p{font-weight:700;margin-bottom:4px;line-height:1.4}
+.opt{display:block;width:100%;text-align:left;padding:7px 10px;margin:3px 0;border:2px solid var(--line);border-radius:8px;background:#fff;font-size:12.5px;color:var(--ink)}
+.opt:hover{background:#eef6fb}
+.opt.ok{background:#dcfce7;border-color:#15803d}
+.opt.no{background:#fee2e2;border-color:#b91c1c}
+.expl{font-size:12px;margin-top:4px;padding:5px 8px;background:#eef6fb;border-radius:7px;line-height:1.45}
+
+/* ===== Right panel ===== */
+.box{padding:6px 10px 8px}
+.box h4{font-size:13px;color:var(--navy);letter-spacing:.3px;margin-bottom:4px}
+#steps{list-style:none}
+.st{display:flex;align-items:center;gap:8px;height:26px;font-size:12.5px;font-weight:600;color:#4f6577}
+.st .n{width:22px;height:22px;border-radius:50%;background:#cfd8dc;color:#37474f;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex:none}
+.st.done{color:var(--ink)}
+.st.done .n{background:var(--green);color:#fff}
+.st.cur{color:var(--navy);font-weight:800}
+.st.cur .n{background:var(--navy);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(11,57,84,.6)}100%{box-shadow:0 0 0 9px rgba(11,57,84,0)}}
+.vr{margin-bottom:2px}
+.vr .vh{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.vr .vh span:last-child{color:var(--navy);font-weight:900}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--green) var(--p,50%),#cfd8dc var(--p,50%));outline:none;margin:9px 0;touch-action:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:var(--navy);border:3px solid #fff;box-shadow:0 0 0 2px var(--navy);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--navy);border:3px solid #fff;box-shadow:0 0 0 2px var(--navy);cursor:pointer}
+input[type=range]:disabled{opacity:.5}
+.tg{display:flex;align-items:center;gap:10px;width:100%;background:#f6fafc;border:2px solid var(--line);border-radius:10px;padding:5px 8px;margin-top:5px;text-align:left;color:var(--ink)}
+.tg .sw{width:42px;height:24px;border-radius:14px;background:#90a4ae;position:relative;flex:none;transition:background .2s}
+.tg .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.tg[aria-pressed=true]{border-color:var(--green);background:#e6f6ea}
+.tg[aria-pressed=true] .sw{background:var(--green)}
+.tg[aria-pressed=true] .sw::after{left:21px}
+.tg b{font-size:12.5px;display:block;line-height:1.2}
+.tg small{font-size:11px;color:var(--muted);display:block;line-height:1.2}
+#hintBox{flex:1;min-height:50px;background:#fff8e1;border:2px solid #f9a825;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45;font-weight:600;display:flex;align-items:center}
+#btns{display:flex;gap:6px;height:48px}
+.btn{border:0;border-radius:10px;font-weight:800;font-size:14px;color:#fff;padding:0 8px;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.run{flex:1.3;background:var(--green);font-size:16px}
+.btn.save{flex:1.2;background:var(--blue)}
+.btn.rst{flex:.8;background:#546e7a}
+.btn.off{opacity:.4}
+#toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#0b3954;color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:24px;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:70;max-width:700px;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="top">
+    <div class="brand"><span class="logo">🧬</span><div><b>Lab Maya Biologi · Mutasi Gen</b><small>Fase F / Kelas XII · Materi: Mutasi Genetika · Eksperimen: Mutasi Gen</small></div></div>
+    <div class="prog"><span id="pgTxt">Progres eksperimen 0%</span><div class="pbar"><i id="pgFill"></i></div></div>
+  </div>
+
+  <div id="left" class="panel">
+    <div class="ptitle">🧰 ALAT (mutagen) <small>tarik / ketuk</small></div>
+    <div id="tools"></div>
+    <div class="ptitle">🧫 BAHAN (sampel) <small>tarik / ketuk</small></div>
+    <div id="samples"></div>
+  </div>
+
+  <div id="bench" class="panel">
+    <div class="ptitle">🔬 Meja Eksperimen <small id="benchState">Tarik alat &amp; bahan ke area bertanda</small></div>
+    <div id="zoneTool" class="zone"><div class="zl">AREA ALAT</div><div id="toolShow"></div></div>
+    <div id="beamBox"><div id="beam"></div><div id="beamLbl"></div></div>
+    <div id="zoneDish" class="zone"><div class="zl">CAWAN SAMPEL</div><div id="dishShow"></div></div>
+    <div id="strip">
+      <div class="sc"><small>Dosis efektif</small><b id="doseV">–</b></div>
+      <div class="sc g"><small>Perkiraan mutasi: <span id="riskL">–</span></small><div class="gbar"><i id="gFill"></i></div></div>
+      <div class="sc p"><small>Progres paparan</small><div class="gbar"><i id="runFill" class="run"></i></div></div>
+    </div>
+  </div>
+
+  <div id="obs" class="panel">
+    <div id="tabs">
+      <button class="tab act" data-tab="obs">🔎 Pengamatan</button>
+      <button class="tab" data-tab="cmp" id="tabCmp">📊 Bandingkan</button>
+      <button class="tab" data-tab="con">📝 Kesimpulan</button>
+    </div>
+    <div id="tabBody"></div>
+  </div>
+
+  <div id="right">
+    <div class="box"><h4>✅ INDIKATOR LANGKAH EKSPERIMEN</h4><ul id="steps"></ul></div>
+    <div class="box">
+      <h4>🎚️ ATUR VARIABEL</h4>
+      <div class="vr"><div class="vh"><span>Intensitas paparan</span><span id="iV">5</span></div><input type="range" id="sI" min="1" max="10" step="1" value="5" aria-label="Intensitas paparan"></div>
+      <div class="vr"><div class="vh"><span>Durasi paparan (menit)</span><span id="dV">5</span></div><input type="range" id="sD" min="1" max="10" step="1" value="5" aria-label="Durasi paparan"></div>
+      <button class="tg" id="tgShield" aria-pressed="false"><span class="sw"></span><span><b id="shL">Pakai pelindung</b><small>Mengurangi dosis yang mengenai DNA (±85%)</small></span></button>
+      <button class="tg" id="tgRepair" aria-pressed="true"><span class="sw"></span><span><b>Enzim perbaikan DNA aktif</b><small>Memperbaiki ±55% kerusakan sebelum jadi mutasi</small></span></button>
+    </div>
+    <div id="hintBox"></div>
+    <div id="btns">
+      <button class="btn run off" id="bRun">▶ Jalankan</button>
+      <button class="btn save off" id="bSave">💾 Simpan skenario</button>
+      <button class="btn rst" id="bRst">↺ Reset</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= DATA ================= */
+var CODE='FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+var ORD='TCAG';
+var AA3={F:'Phe',L:'Leu',S:'Ser',Y:'Tyr','*':'STOP',C:'Cys',W:'Trp',P:'Pro',H:'His',Q:'Gln',R:'Arg',I:'Ile',M:'Met',T:'Thr',N:'Asn',K:'Lys',V:'Val',A:'Ala',D:'Asp',E:'Glu',G:'Gly'};
+
+var TOOLS={
+  uv:{name:'Lampu Sinar UV',icon:'💡',desc:'Substitusi dominan, daya tembus rendah',bc:'#a855f7',f:0.10,w:{s:.88,d:.08,i:.04},shield:'Pakai tabir surya SPF 50'},
+  xr:{name:'Sinar-X / Gamma',icon:'☢️',desc:'Energi tinggi, DNA patah → insersi/delesi',bc:'#06b6d4',f:0.18,w:{s:.40,d:.38,i:.22},shield:'Pakai apron timbal'},
+  ch:{name:'Mutagen Kimia (EMS)',icon:'🧪',desc:'Mengubah basa nitrogen (substitusi)',bc:'#65a30d',f:0.12,w:{s:.75,d:.12,i:.13},shield:'Pakai masker & sarung tangan'},
+  ct:{name:'Kontrol (tanpa mutagen)',icon:'🚫',desc:'Hanya mutasi spontan saat replikasi',bc:'#94a3b8',f:0.006,w:{s:.70,d:.15,i:.15},shield:'Pelindung (tidak berpengaruh)'}
+};
+var SAMPLES={
+  bk:{name:'Bakteri E. coli',icon:'🦠',desc:'Gen enzim laktosa (model)',gname:'lacZ (fragmen model)',
+    gene:'ATG AAA CTG GCG ATT GGT CGT TTA GAA TCC GGC TAA',sens:1.2,pen:{},
+    phen:{none:'Enzim normal; bakteri tetap dapat memfermentasi laktosa.',silent:'Urutan DNA berubah, tetapi protein sama (kodon sinonim). Fenotipe tidak berubah.',missense:'Satu atau lebih asam amino berganti; aktivitas enzim bisa menurun atau tetap, bergantung posisinya.',nonsense:'Protein terpotong lebih awal sehingga enzim tidak berfungsi: bakteri tidak dapat memfermentasi laktosa (mutan lac⁻).',frameshift:'Kerangka baca bergeser, asam amino setelah titik mutasi berubah total: enzim hampir pasti tidak berfungsi.'}},
+  kl:{name:'Sel kulit manusia',icon:'🖐️',desc:'Gen TP53 penekan tumor',gname:'TP53 (fragmen)',
+    gene:'ATG GAG GAG CCG CAG TCA GAT CCT AGC GTC GAG TGA',sens:1.0,pen:{},
+    phen:{none:'Protein p53 normal; sel dapat menghentikan pembelahan bila DNA rusak.',silent:'p53 tetap normal; mutasi senyap tidak mengubah fungsi protein.',missense:'Struktur p53 berubah; fungsi penekan tumor dapat melemah dan risiko kanker kulit meningkat.',nonsense:'p53 terpotong dan tidak berfungsi; sel kehilangan "rem" pembelahan sehingga risiko kanker meningkat.',frameshift:'p53 rusak total akibat pergeseran kerangka baca; risiko tumor/kanker kulit tinggi.'}},
+  dr:{name:'Sel punca darah',icon:'🩸',desc:'Gen HBB (β-globin hemoglobin)',gname:'HBB (fragmen)',
+    gene:'ATG GTG CAC CTG ACT CCT GAG GAG AAG TCT GCC TAA',sens:0.9,pen:{uv:0.4},
+    phen:{none:'Hemoglobin normal (HbA); sel darah merah berbentuk cakram.',silent:'Hemoglobin tetap normal.',missense:'Satu asam amino hemoglobin berganti. Bila Glu→Val pada posisi ke-6 rantai β (GAG→GTG), hasilnya HbS: sel darah sabit (anemia sel sabit).',nonsense:'Rantai β-globin terpotong; hemoglobin tidak terbentuk benar, gejala mirip talasemia β.',frameshift:'Rantai β-globin tidak normal; gejala berat mirip talasemia β.'}},
+  pd:{name:'Benih padi',icon:'🌾',desc:'Gen ketahanan wereng (model)',gname:'Gen ketahanan wereng (model)',
+    gene:'ATG GCT TCA GGA CCA AAG TTC GAT CTG GTC AAC TGA',sens:0.8,pen:{uv:0.5},
+    phen:{none:'Padi tetap tahan hama wereng.',silent:'Tidak ada perubahan sifat; mutasi senyap.',missense:'Protein ketahanan berubah; tanaman bisa lebih tahan, kurang tahan, atau tetap. Inilah bahan seleksi pada pemuliaan mutasi.',nonsense:'Protein terpotong: padi kehilangan ketahanan terhadap wereng (mutan rentan).',frameshift:'Protein ketahanan rusak: padi menjadi rentan terhadap hama.'}}
+};
+Object.keys(SAMPLES).forEach(function(k){SAMPLES[k].gene=SAMPLES[k].gene.replace(/ /g,'');});
+
+var CAT={
+  none:{n:'Tidak ada perubahan urutan',sh:'Normal',c:'#2e7d32',k:'none'},
+  silent:{n:'Mutasi senyap (silent)',sh:'Senyap',c:'#2e7d32',k:'silent'},
+  missense:{n:'Mutasi missense (asam amino berganti)',sh:'Missense',c:'#b45309',k:'missense'},
+  nonsense:{n:'Mutasi nonsense (protein terpotong)',sh:'Nonsense',c:'#c62828',k:'nonsense'},
+  frameshift:{n:'Frameshift (pergeseran kerangka baca)',sh:'Frameshift',c:'#c62828',k:'frameshift'},
+  inframe:{n:'Insersi/delesi kelipatan 3 basa (in-frame)',sh:'In-frame',c:'#b45309',k:'missense'},
+  start:{n:'Kodon start (ATG) hilang',sh:'Start hilang',c:'#c62828',k:'nonsense'},
+  stoploss:{n:'Kodon stop hilang (protein memanjang)',sh:'Stop hilang',c:'#b45309',k:'missense'}
+};
+
+var STEPS=['Pilih alat (mutagen)','Pilih bahan (sampel)','Atur variabel eksperimen','Jalankan simulasi & amati hasil','Simpan & bandingkan 2 skenario','Jawab kuis & tarik kesimpulan'];
+
+var QUIZ=[
+ {q:'Mengapa tabir surya dapat menurunkan risiko mutasi pada sel kulit?',
+  o:['Tabir surya memperbaiki DNA yang sudah rusak.','Tabir surya menyerap/memantulkan sinar UV sehingga dosis yang mengenai DNA berkurang.','Tabir surya mengubah kodon pada gen TP53.','Tabir surya menghentikan semua pembelahan sel.'],a:1,
+  e:'Sama seperti toggle "pelindung" pada simulasi: dosis efektif turun sehingga tumbukan pada DNA lebih sedikit.'},
+ {q:'Delesi satu basa di tengah gen biasanya lebih merusak daripada substitusi satu basa karena ...',
+  o:['basa yang hilang selalu berupa kodon start.','DNA berhenti direplikasi seluruhnya.','kerangka baca bergeser sehingga semua kodon setelah titik mutasi berubah.','delesi hanya terjadi akibat sinar UV.'],a:2,
+  e:'Pergeseran kerangka baca (frameshift) mengubah hampir semua asam amino sesudah titik mutasi, seperti terlihat pada deretan protein mutan.'},
+ {q:'Petani menyinari benih padi dengan sinar gamma terkontrol. Tujuannya adalah ...',
+  o:['membunuh semua benih agar hama hilang.','menambah keragaman genetik sehingga dapat diseleksi varietas unggul baru.','menghilangkan semua mutasi alami pada benih.','membuat benih kebal terhadap semua penyakit secara langsung.'],a:1,
+  e:'Pemuliaan mutasi memicu perubahan acak pada gen. Tanaman yang menguntungkan (misalnya tahan hama atau panen lebih cepat) kemudian diseleksi.'}
+];
+
+/* ================= STATE ================= */
+var S={tool:null,sample:null,I:5,D:5,shield:false,repair:true,touched:false,running:false,runs:0,
+  cols:null,events:[],cnt:{s:0,i:0,d:0,rep:0},hits:0,lam:0,cfg:null,result:null,scen:[],hist:[],sid:0,
+  tab:'obs',quiz:[null,null,null],lastSaved:false,tmpHint:'',tmpUntil:0,confirmReset:false};
+var raf=0, SCALE=1;
+
+/* ================= HELPERS ================= */
+function $(s){return document.querySelector(s);}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function aaOf(c){if(c.length<3)return null;var i=ORD.indexOf(c[0]),j=ORD.indexOf(c[1]),k=ORD.indexOf(c[2]);return CODE[16*i+4*j+k];}
+function poisson(l){if(l<=0)return 0;var L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L&&k<40);return k-1;}
+function fmt(x){return x<10?x.toFixed(1):String(Math.round(x));}
+function makeCols(g){return g.split('').map(function(b){return {orig:b,mut:b,mark:''};});}
+function origOf(cols){return cols.filter(function(c){return c.orig!==null;}).map(function(c){return c.orig;}).join('');}
+function mutOf(cols){return cols.filter(function(c){return c.mut!==null;}).map(function(c){return c.mut;}).join('');}
+function translate(seq){
+  var out=[];
+  if(seq.slice(0,3)!=='ATG')return out;
+  for(var i=0;i+3<=seq.length;i+=3){var c=seq.substr(i,3),a=aaOf(c);out.push({c:c,a:a});if(a==='*')break;}
+  return out;
+}
+function classify(o,m,pO,pM){
+  if(o===m)return 'none';
+  if(m.slice(0,3)!=='ATG')return 'start';
+  var d=m.length-o.length;
+  if(((d%3)+3)%3!==0)return 'frameshift';
+  var sO=pO.map(function(x){return x.a;}).join(''),sM=pM.map(function(x){return x.a;}).join('');
+  if(sO===sM)return 'silent';
+  var lastO=pO.length&&pO[pO.length-1].a==='*',lastM=pM.length&&pM[pM.length-1].a==='*';
+  if(lastM&&pM.length<pO.length)return 'nonsense';
+  if(lastO&&!lastM)return 'stoploss';
+  if(d!==0)return 'inframe';
+  return 'missense';
+}
+function calcLam(){
+  if(!S.tool||!S.sample)return 0;
+  var T=TOOLS[S.tool],M=SAMPLES[S.sample];
+  var l=T.f*S.I*S.D*M.sens*(M.pen[S.tool]||1);
+  if(S.shield&&S.tool!=='ct')l*=0.15;
+  return l;
+}
+function calcExp(){return calcLam()*(S.repair?0.45:1);}
+function avg(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
+
+/* ================= SCALE ================= */
+var stage=$('#stage');
+function fit(){
+  var vw=window.innerWidth||document.documentElement.clientWidth;
+  var vh=window.innerHeight||document.documentElement.clientHeight;
+  var s=Math.min(vw/1280,vh/720);
+  SCALE=s;
+  stage.style.transform='translate('+((vw-1280*s)/2)+'px,'+((vh-720*s)/2)+'px) scale('+s+')';
+}
+function toStage(cx,cy){var r=stage.getBoundingClientRect();return {x:(cx-r.left)/SCALE,y:(cy-r.top)/SCALE};}
+
+/* ================= TOAST & HINT ================= */
+var toastT=0;
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on');},2600);}
+function flashHint(m){S.tmpHint=m;S.tmpUntil=Date.now()+3800;renderHint();setTimeout(renderHint,3900);}
+function doneArr(){return [!!S.tool,!!S.sample,(S.touched||S.runs>0),S.runs>0,S.scen.length>=2,S.quiz.every(function(q){return q!==null;})];}
+function renderHint(){
+  var h;
+  if(S.tmpHint&&Date.now()<S.tmpUntil){h='⚠️ '+S.tmpHint;}
+  else{
+    var d=doneArr(),cur=d.indexOf(false);
+    var H=['👉 Langkah 1: tarik (atau ketuk) salah satu <b>ALAT</b> di panel kiri ke Area Alat.',
+      '👉 Langkah 2: pilih <b>BAHAN</b>. Tarik sampel ke cawan untuk melihat gen yang akan dimutasi.',
+      '👉 Langkah 3: geser <b>Intensitas</b> / <b>Durasi</b> atau ubah pelindung &amp; enzim perbaikan. Perhatikan perkiraan mutasi yang berubah langsung.',
+      '👉 Langkah 4: tekan <b>▶ Jalankan</b>, lalu amati DNA, kodon, dan protein pada tab Pengamatan.',
+      '👉 Langkah 5: simpan hasil (💾), ubah satu variabel, jalankan lagi, simpan, lalu buka tab <b>Bandingkan</b>.',
+      '👉 Langkah 6: buka tab <b>Kesimpulan</b> dan jawab 3 soal singkat.'];
+    h=cur===-1?'🎉 Eksperimen selesai! Kamu boleh terus mencoba skenario lain.':H[cur];
+  }
+  $('#hintBox').innerHTML='<div>'+h+'</div>';
+}
+
+/* ================= PALETTE ================= */
+function buildPalette(){
+  var t='',s='';
+  Object.keys(TOOLS).forEach(function(k){var o=TOOLS[k];t+='<div class="item" tabindex="0" data-kind="tool" data-id="'+k+'" role="button" aria-label="'+o.name+'"><div class="ic">'+o.icon+'</div><div class="tx"><b>'+o.name+'</b><small>'+o.desc+'</small></div></div>';});
+  Object.keys(SAMPLES).forEach(function(k){var o=SAMPLES[k];s+='<div class="item" tabindex="0" data-kind="sample" data-id="'+k+'" role="button" aria-label="'+o.name+'"><div class="ic">'+o.icon+'</div><div class="tx"><b>'+o.name+'</b><small>'+o.desc+'</small></div></div>';});
+  $('#tools').innerHTML=t;$('#samples').innerHTML=s;
+  var its=document.querySelectorAll('.item');
+  for(var i=0;i<its.length;i++)bindDrag(its[i]);
+}
+function inRect(el,x,y){var r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;}
+function clearHot(){$('#zoneTool').classList.remove('hot');$('#zoneDish').classList.remove('hot');}
+function hot(kind,x,y){
+  clearHot();
+  if(inRect($('#bench'),x,y)){(kind==='tool'?$('#zoneTool'):$('#zoneDish')).classList.add('hot');}
+}
+function mkGhost(kind,id){
+  var o=kind==='tool'?TOOLS[id]:SAMPLES[id];
+  var g=document.createElement('div');g.className='ghost';g.innerHTML='<span>'+o.icon+'</span>'+o.name;return g;
+}
+function bindDrag(el){
+  el.addEventListener('pointerdown',function(e){
+    if(S.running)return;
+    if(e.button!==undefined&&e.button>0)return;
+    var kind=el.getAttribute('data-kind'),id=el.getAttribute('data-id');
+    var sx=e.clientX,sy=e.clientY,drag=false,ghost=null,pid=e.pointerId;
+    try{el.setPointerCapture(pid);}catch(_){}
+    function mv(ev){
+      if(!drag&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>8){drag=true;ghost=mkGhost(kind,id);el.classList.add('dragging');stage.appendChild(ghost);}
+      if(drag){var p=toStage(ev.clientX,ev.clientY);ghost.style.left=(p.x-70)+'px';ghost.style.top=(p.y-24)+'px';hot(kind,ev.clientX,ev.clientY);}
+    }
+    function end(ev,cancel){
+      el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',cn);
+      try{el.releasePointerCapture(pid);}catch(_){}
+      el.classList.remove('dragging');clearHot();
+      if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
+      if(cancel)return;
+      if(!drag){place(kind,id);return;}
+      dropAt(kind,id,ev.clientX,ev.clientY);
+    }
+    function up(ev){end(ev,false);}
+    function cn(ev){end(ev,true);}
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',cn);
+  });
+  el.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!S.running)place(el.getAttribute('data-kind'),el.getAttribute('data-id'));}
+  });
+}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}
+function dropAt(kind,id,x,y){
+  var bench=$('#bench');
+  if(!inRect(bench,x,y)){flashHint('Lepaskan alat/bahan di atas Meja Eksperimen.');return;}
+  if(kind==='tool'&&inRect($('#zoneDish'),x,y)){shake($('#zoneDish'));flashHint('ALAT harus diletakkan di Area Alat (kiri), bukan di cawan sampel.');return;}
+  if(kind==='sample'&&inRect($('#zoneTool'),x,y)){shake($('#zoneTool'));flashHint('BAHAN harus diletakkan di Cawan Sampel (kanan).');return;}
+  place(kind,id);
+}
+function place(kind,id){
+  if(S.running)return;
+  if(kind==='tool'){
+    S.tool=id;
+    var z=$('#zoneTool');z.classList.remove('pop');void z.offsetWidth;z.classList.add('pop');
+  }else{
+    var changed=S.sample!==id;
+    S.sample=id;
+    if(changed){S.cols=makeCols(SAMPLES[id].gene);S.events=[];S.result=null;S.cnt={s:0,i:0,d:0,rep:0};S.lastSaved=false;}
+    var z2=$('#zoneDish');z2.classList.remove('pop');void z2.offsetWidth;z2.classList.add('pop');
+  }
+  renderAll();
+}
+
+/* ================= RENDER ================= */
+function renderPalette(){
+  var its=document.querySelectorAll('.item');
+  for(var i=0;i<its.length;i++){
+    var k=its[i].getAttribute('data-kind'),id=its[i].getAttribute('data-id');
+    its[i].classList.toggle('sel',(k==='tool'&&S.tool===id)||(k==='sample'&&S.sample===id));
+  }
+}
+function renderBench(){
+  var T=S.tool?TOOLS[S.tool]:null,M=S.sample?SAMPLES[S.sample]:null;
+  $('#toolShow').innerHTML=T?'<div class="big">'+T.icon+'</div><b>'+T.name+'</b><small>'+T.desc+'</small>':'<div class="ph">Tarik ALAT ke sini<br>atau ketuk alat di kiri</div>';
+  $('#zoneTool').classList.toggle('filled',!!T);
+  var dc='';
+  if(S.result&&!S.running){var m=S.result.mut;dc=m===0?'c0':m<=2?'c1':m<=4?'c2':'c3';}
+  else if(M){dc='c0';}
+  $('#dishShow').innerHTML=M?'<div class="dishC '+dc+'" id="dishC">'+M.icon+'</div><b>'+M.name+'</b><small>Gen: '+M.gname+'</small>':'<div class="ph">Tarik BAHAN ke sini<br>atau ketuk bahan di kiri</div>';
+  $('#zoneDish').classList.toggle('filled',!!M);
+  $('#benchState').textContent=S.running?'⏳ Simulasi berjalan…':(T&&M?'Siap dijalankan':'Tarik alat & bahan ke area bertanda');
+  renderBeam();
+}
+function renderBeam(){
+  var b=$('#beam');
+  if(!S.tool){b.style.opacity='0';$('#beamLbl').textContent='';return;}
+  var T=TOOLS[S.tool];
+  b.style.setProperty('--bc',T.bc);
+  b.style.height=(6+S.I*2.2)+'px';
+  var base=S.tool==='ct'?0.12:0.25+S.I*0.07;
+  b.style.opacity=S.running?'1':String(base);
+  $('#beamLbl').textContent=S.tool==='ct'?'Tidak ada paparan mutagen':'Intensitas '+S.I+' × durasi '+S.D+' menit';
+}
+function renderGauge(){
+  var l=calcLam(),e=calcExp();
+  var ok=S.tool&&S.sample;
+  $('#doseV').textContent=ok?fmt(l):'–';
+  $('#gFill').style.width=ok?Math.min(100,e/8*100)+'%':'0%';
+  var lab=!ok?'–':e<0.5?'rendah (~'+fmt(e)+')':e<2?'sedang (~'+fmt(e)+')':e<5?'tinggi (~'+fmt(e)+')':'sangat tinggi (~'+fmt(e)+')';
+  $('#riskL').textContent=lab;
+}
+function renderSteps(){
+  var d=doneArr(),cur=d.indexOf(false),h='',n=0;
+  STEPS.forEach(function(t,i){if(d[i])n++;h+='<li class="st'+(d[i]?' done':'')+(i===cur?' cur':'')+'"><span class="n">'+(d[i]?'✓':(i+1))+'</span>'+t+'</li>';});
+  $('#steps').innerHTML=h;
+  var pc=Math.round(n/6*100);
+  $('#pgFill').style.width=pc+'%';$('#pgTxt').textContent='Progres eksperimen '+pc+'%';
+}
+function renderControls(){
+  $('#sI').value=S.I;$('#sD').value=S.D;
+  $('#iV').textContent=S.I;$('#dV').textContent=S.D;
+  $('#sI').style.setProperty('--p',((S.I-1)/9*100)+'%');$('#sD').style.setProperty('--p',((S.D-1)/9*100)+'%');
+  $('#sI').disabled=S.running;$('#sD').disabled=S.running;
+  $('#tgShield').setAttribute('aria-pressed',S.shield?'true':'false');
+  $('#tgRepair').setAttribute('aria-pressed',S.repair?'true':'false');
+  $('#shL').textContent=S.tool?TOOLS[S.tool].shield:'Pakai pelindung (pilih alat dahulu)';
+  var ready=S.tool&&S.sample&&!S.running;
+  $('#bRun').classList.toggle('off',!ready);
+  $('#bSave').classList.toggle('off',!(S.result&&!S.lastSaved&&!S.running));
+  $('#bRun').textContent=S.running?'⏳ Berjalan…':'▶ Jalankan';
+  $('#bSave').textContent=S.lastSaved&&S.result?'✓ Tersimpan':'💾 Simpan skenario';
+  $('#bRst').textContent=S.confirmReset?'Yakin? Klik lagi':'↺ Reset';
+  $('#tabCmp').textContent='📊 Bandingkan'+(S.scen.length?' ('+S.scen.length+')':'');
+}
+function renderTabs(){
+  var t=document.querySelectorAll('.tab');
+  for(var i=0;i<t.length;i++)t[i].classList.toggle('act',t[i].getAttribute('data-tab')===S.tab);
+}
+function renderAll(keepScroll){
+  renderPalette();renderBench();renderGauge();renderSteps();renderControls();renderHint();renderTabs();renderBody(keepScroll);
+}
+
+/* ----- DNA & protein views ----- */
+function dnaHTML(cols){
+  var oi=0,mi=0;
+  cols.forEach(function(c){c._oi=c.orig!==null?oi++:-1;c._mi=c.mut!==null?mi++:-1;});
+  var per=27,h='';
+  for(var s=0;s<cols.length;s+=per){
+    var ch=cols.slice(s,s+per),r1='',r2='',r3='';
+    ch.forEach(function(c){
+      r1+=c.orig===null?'<i class="b gap"></i>':'<i class="b '+c.orig+(Math.floor(c._oi/3)%2?' odd':'')+'">'+c.orig+'</i>';
+      if(c.mut===null)r2+='<i class="b gap mD">–</i>';
+      else r2+='<i class="b '+c.mut+(Math.floor(c._mi/3)%2?' odd':'')+(c.mark?' m'+c.mark:'')+'">'+c.mut+'</i>';
+      r3+='<i class="mkc '+c.mark+'">'+c.mark+'</i>';
+    });
+    h+='<div class="chunk"><div class="rl">Asli</div><div class="row">'+r1+'</div><div class="rl">Mutan</div><div class="row">'+r2+'</div><div class="rl"></div><div class="row mk">'+r3+'</div></div>';
+  }
+  return h;
+}
+function chip(x,cls){return '<div class="chip '+cls+(x.a==='*'?' stp':'')+'"><small>'+x.c+'</small><b>'+AA3[x.a]+'</b></div>';}
+function protHTML(o,m){
+  var pO=translate(o),pM=translate(m),lost=m.slice(0,3)!=='ATG';
+  var h='<div class="prow"><div class="pl">Protein asli (kodon → asam amino)</div><div class="chips">';
+  pO.forEach(function(x){h+=chip(x,'orig');});
+  h+='</div></div><div class="prow"><div class="pl">Protein mutan</div><div class="chips">';
+  if(lost){h+='<div class="note bad">Kodon start ATG hilang → ribosom tidak dapat memulai translasi; protein tidak terbentuk.</div>';}
+  else{
+    pM.forEach(function(x,i){var cls=i>=pO.length?'extra':(x.a===pO[i].a?'same':'diff');h+=chip(x,cls);});
+    if(pM.length&&pM[pM.length-1].a!=='*')h+='<div class="note bad" style="margin-left:4px">Tidak ada kodon stop.</div>';
+  }
+  h+='</div></div>';
+  return h;
+}
+function obsHTML(){
+  if(!S.sample)return '<div class="empty">🧫<br><b>Belum ada bahan di cawan.</b><br>Tarik sebuah BAHAN ke cawan sampel (atau ketuk bahan di panel kiri) untuk melihat gen yang akan diamati.</div>';
+  var M=SAMPLES[S.sample],cols=S.cols||makeCols(M.gene);
+  var o=origOf(cols),m=mutOf(cols);
+  var h='<div class="gline"><b>Gen: '+M.gname+'</b> · '+M.name+' · panjang gen asli '+o.length+' basa</div>';
+  h+='<div class="legend"><span>Basa:</span><i class="lg b A">A</i><i class="lg b T">T</i><i class="lg b G">G</i><i class="lg b C">C</i><span style="color:#0d47a1">S = substitusi</span><span style="color:#6a1b9a">I = insersi</span><span style="color:#d84315">D = delesi</span><span>Warna gelap/terang bergantian = 1 kodon</span></div>';
+  h+='<div class="dna">'+dnaHTML(cols)+'</div>';
+  h+=protHTML(o,m);
+  h+='<div class="legend" style="margin-top:4px"><span style="color:#15803d">■ hijau: sama</span><span style="color:#c62828">■ merah: berubah</span><span style="color:#6a1b9a">■ ungu: tambahan</span><span>■ hitam: STOP</span></div>';
+  if(S.running){h+='<div class="sum" style="border-color:#0d47a1">⏳ Simulasi berjalan… amati perubahan DNA secara langsung.</div>';}
+  else if(S.result){
+    var R=S.result,C=CAT[R.cat],RM=SAMPLES[R.cfg.sample];
+    var extra='';
+    if(R.cfg.tool==='uv'&&(RM.pen.uv||1)<1)extra+='<br><i>Catatan: sinar UV berdaya tembus rendah sehingga kurang efektif pada '+RM.name.toLowerCase()+' (dosis efektif dikurangi).</i>';
+    if(R.cfg.tool==='ct')extra+='<br><i>Catatan: tanpa mutagen, mutasi spontan sangat jarang terjadi.</i>';
+    if(R.cfg.sample==='dr'&&R.cat==='missense'&&R.pM[6]&&R.pM[6].a==='V'&&R.pO[6].a==='E')extra+='<br><b>⚠ Glu→Val pada posisi ke-6 rantai β: sama seperti penyebab anemia sel sabit!</b>';
+    h+='<div class="sum" style="border-color:'+C.c+'"><b style="color:'+C.c+'">'+C.n+'</b> · '+R.mut+' mutasi ('+R.s+' substitusi, '+R.i+' insersi, '+R.d+' delesi); '+R.rep+' dari '+R.hits+' kerusakan DNA berhasil diperbaiki.<br>'+RM.phen[C.k]+extra+'</div>';
+  }
+  h+='<div class="logh">📝 Catatan pengamatan</div>';
+  if(!S.events.length)h+='<div class="muted" style="color:#3b4b59;font-size:12px">Belum ada pengamatan. Atur variabel lalu tekan ▶ Jalankan.</div>';
+  else{h+='<ol class="log">';S.events.forEach(function(e){h+='<li class="'+e.t+'"><span class="tag">'+e.tag+'</span>'+e.text+'</li>';});h+='</ol>';}
+  return h;
+}
+
+/* ----- Compare ----- */
+function cmpHTML(){
+  var sc=S.scen;
+  if(!sc.length)return '<div class="empty">📊<br><b>Belum ada skenario tersimpan.</b><br>Jalankan simulasi, tekan <b>💾 Simpan skenario</b>, ubah satu variabel, jalankan lagi, lalu simpan lagi. Minimal 2 skenario untuk dibandingkan.</div>';
+  var h='<table><tr><th>#</th><th>Alat</th><th>Bahan</th><th>I × D</th><th>Pelindung</th><th>Perbaikan</th><th>Dosis</th><th>Mutasi (S/I/D)</th><th>Dampak</th></tr>';
+  sc.forEach(function(r){
+    h+='<tr><td><b>'+r.id+'</b></td><td>'+TOOLS[r.cfg.tool].name.split(' (')[0]+'</td><td>'+SAMPLES[r.cfg.sample].name+'</td><td>'+r.cfg.I+'×'+r.cfg.D+'</td><td>'+(r.cfg.shield?'Ya':'Tidak')+'</td><td>'+(r.cfg.repair?'Aktif':'Mati')+'</td><td>'+fmt(r.lam)+'</td><td><b>'+r.mut+'</b> ('+r.s+'/'+r.i+'/'+r.d+')</td><td style="color:'+CAT[r.cat].c+';font-weight:800">'+CAT[r.cat].sh+'</td></tr>';
+  });
+  h+='</table>';
+  var mx=1;sc.forEach(function(r){if(r.hits>mx)mx=r.hits;});
+  h+='<h3 class="sec">Grafik: kerusakan DNA (abu-abu = diperbaiki) dan mutasi</h3>';
+  h+='<div class="legend"><span style="color:#0d47a1">■ substitusi</span><span style="color:#6a1b9a">■ insersi</span><span style="color:#d84315">■ delesi</span><span>■ diperbaiki</span></div>';
+  sc.forEach(function(r){
+    var w=r.hits/mx*100;
+    var seg=r.hits?'<i class="s" style="width:'+(r.s/r.hits*100)+'%"></i><i class="i" style="width:'+(r.i/r.hits*100)+'%"></i><i class="d" style="width:'+(r.d/r.hits*100)+'%"></i>':'';
+    h+='<div class="brow"><span class="bl">#'+r.id+' '+TOOLS[r.cfg.tool].name.split(' ')[0]+' · '+SAMPLES[r.cfg.sample].name.split(' ').slice(-1)[0]+'</span><div class="bwrap"><div class="bar" style="width:'+Math.max(w,1)+'%">'+seg+'</div></div><span class="bv">'+r.mut+' / '+r.hits+'</span></div>';
+  });
+  if(sc.length<2){h+='<div class="cmpbox">Simpan <b>satu skenario lagi</b> dengan variabel yang berbeda untuk membandingkan.</div>';}
+  else{
+    var a=sc[sc.length-2],b=sc[sc.length-1],df=[];
+    if(a.cfg.tool!==b.cfg.tool)df.push('alat');
+    if(a.cfg.sample!==b.cfg.sample)df.push('bahan');
+    if(a.cfg.I!==b.cfg.I)df.push('intensitas');
+    if(a.cfg.D!==b.cfg.D)df.push('durasi');
+    if(a.cfg.shield!==b.cfg.shield)df.push('pelindung');
+    if(a.cfg.repair!==b.cfg.repair)df.push('enzim perbaikan');
+    var t='<b>Membandingkan #'+a.id+' dan #'+b.id+'</b><br>Variabel yang berbeda: <b>'+(df.length?df.join(', '):'tidak ada (kondisi diulang)')+'</b>. Dosis efektif '+fmt(a.lam)+' → '+fmt(b.lam)+'; mutasi '+a.mut+' → '+b.mut+'; dampak '+CAT[a.cat].sh+' → '+CAT[b.cat].sh+'.<br>';
+    if(!df.length)t+='Kondisi sama tetapi hasil dapat berbeda, karena mutasi terjadi secara acak (peluang).';
+    else if(b.lam>a.lam&&b.mut>a.mut)t+='Dosis efektif yang lebih tinggi menghasilkan lebih banyak mutasi.';
+    else if(b.lam<a.lam&&b.mut<a.mut)t+='Dosis efektif yang lebih rendah menghasilkan lebih sedikit mutasi.';
+    else t+='Hasil tidak selalu searah dengan dosis karena mutasi bersifat acak (peluang). Ulangi percobaan beberapa kali untuk melihat pola.';
+    h+='<div class="cmpbox">'+t+'</div>';
+  }
+  h+='<div style="margin-top:8px"><button class="mini" data-act="clearScen">🗑 Hapus semua skenario</button></div>';
+  return h;
+}
+
+/* ----- Conclusion ----- */
+function conHTML(){
+  var hs=S.hist,h='';
+  h+='<h3 class="sec" style="margin-top:2px">📊 Ringkasan data eksperimenmu</h3>';
+  if(!hs.length){h+='<div style="font-size:12px;color:#3b4b59">Belum ada percobaan. Jalankan simulasi terlebih dahulu agar kesimpulan berisi datamu.</div>';}
+  else{
+    var tm=0,tr=0,cnt={};hs.forEach(function(r){tm+=r.mut;tr+=r.rep;cnt[r.cat]=(cnt[r.cat]||0)+1;});
+    var top='';var bm=0;Object.keys(cnt).forEach(function(k){if(cnt[k]>bm){bm=cnt[k];top=k;}});
+    h+='<div class="kv"><span>Percobaan: '+hs.length+'</span><span>Skenario tersimpan: '+S.scen.length+'</span><span>Total mutasi: '+tm+'</span><span>Kerusakan diperbaiki: '+tr+'</span><span>Dampak tersering: '+CAT[top].sh+'</span></div>';
+  }
+  h+='<h3 class="sec">✅ Kesimpulan eksperimen</h3><ul class="cl">';
+  h+='<li><b>Mutasi gen</b> adalah perubahan urutan basa nitrogen pada DNA: <b>substitusi</b> (basa diganti), <b>insersi</b> (basa ditambah), atau <b>delesi</b> (basa hilang).</li>';
+  var nc=hs.filter(function(r){return r.cfg.tool!=='ct';});
+  var hi=nc.filter(function(r){return r.cfg.I*r.cfg.D>=40;}).map(function(r){return r.mut;}),lo=nc.filter(function(r){return r.cfg.I*r.cfg.D<40;}).map(function(r){return r.mut;});
+  if(hi.length&&lo.length)h+='<li><b>Dosis:</b> rata-rata mutasi pada dosis tinggi (intensitas × durasi ≥ 40) = <b>'+fmt(avg(hi))+'</b>, pada dosis rendah = <b>'+fmt(avg(lo))+'</b>. Semakin besar paparan, semakin banyak mutasi.</li>';
+  else h+='<li><b>Dosis:</b> coba jalankan dosis rendah dan tinggi agar datamu dapat dibandingkan. Teorinya, semakin besar intensitas × durasi, semakin banyak mutasi.</li>';
+  var sh=nc.filter(function(r){return r.cfg.shield;}).map(function(r){return r.mut;}),ns=nc.filter(function(r){return !r.cfg.shield;}).map(function(r){return r.mut;});
+  if(sh.length&&ns.length)h+='<li><b>Pelindung:</b> dengan pelindung rata-rata '+fmt(avg(sh))+' mutasi, tanpa pelindung '+fmt(avg(ns))+' mutasi. Perlindungan mengurangi dosis yang mengenai DNA.</li>';
+  else h+='<li><b>Pelindung:</b> coba bandingkan percobaan dengan dan tanpa pelindung (tabir surya, apron timbal, masker).</li>';
+  var rp=nc.filter(function(r){return r.cfg.repair;}).map(function(r){return r.mut;}),nr=nc.filter(function(r){return !r.cfg.repair;}).map(function(r){return r.mut;});
+  if(rp.length&&nr.length)h+='<li><b>Perbaikan DNA:</b> dengan enzim perbaikan rata-rata '+fmt(avg(rp))+' mutasi, tanpa perbaikan '+fmt(avg(nr))+' mutasi.</li>';
+  else h+='<li><b>Perbaikan DNA:</b> coba matikan enzim perbaikan untuk melihat perannya dalam menjaga DNA.</li>';
+  if(S.scen.length>=2){
+    var mxS=S.scen[0],mnS=S.scen[0];S.scen.forEach(function(r){if(r.mut>mxS.mut)mxS=r;if(r.mut<mnS.mut)mnS=r;});
+    h+='<li><b>Perbandingan skenario:</b> mutasi terbanyak pada skenario #'+mxS.id+' ('+mxS.mut+' mutasi, dosis '+fmt(mxS.lam)+'), tersedikit pada skenario #'+mnS.id+' ('+mnS.mut+' mutasi, dosis '+fmt(mnS.lam)+').</li>';
+  }
+  h+='<li><b>Dampak bergantung jenisnya:</b> senyap (protein tetap), missense (satu asam amino berganti), nonsense (protein terpotong), dan frameshift (kerangka baca bergeser) yang biasanya paling merusak.</li>';
+  h+='<li><b>Mutasi tidak selalu merugikan:</b> dapat netral, merugikan (kanker, anemia sel sabit), atau menguntungkan (varietas unggul, adaptasi).</li></ul>';
+  h+='<h3 class="sec">🌏 Mutasi gen dalam kehidupan sehari-hari</h3><div class="cards">'
+   +'<div class="card"><b>🧴 Tabir surya &amp; kanker kulit</b>Sinar UV merusak DNA sel kulit. Bila lolos dari perbaikan, mutasi pada gen seperti TP53 dapat memicu kanker. Gunakan tabir surya, topi, dan hindari matahari terik.</div>'
+   +'<div class="card"><b>🩻 Radiasi medis</b>Sinar-X dan gamma dapat mematahkan DNA. Karena itu dosis dibatasi, waktu paparan dipersingkat, dan petugas memakai perisai timbal.</div>'
+   +'<div class="card"><b>🌾 Pemuliaan mutasi</b>Benih disinari gamma terkontrol untuk memunculkan variasi genetik, lalu diseleksi menjadi varietas unggul (misalnya tahan hama atau cepat panen).</div>'
+   +'<div class="card"><b>🦠 Resistensi antibiotik</b>Mutasi acak pada bakteri dapat membuatnya kebal. Antibiotik menyeleksi bakteri kebal itu, jadi habiskan antibiotik sesuai anjuran dokter.</div>'
+   +'<div class="card"><b>🩸 Anemia sel sabit</b>Substitusi satu basa (GAG→GTG) pada gen HBB mengganti Glu menjadi Val sehingga bentuk sel darah merah berubah.</div>'
+   +'<div class="card"><b>🚬 Zat kimia mutagen</b>Asap rokok dan aflatoksin pada makanan berjamur mengandung zat yang dapat memicu mutasi. Hindari paparan dan simpan makanan dengan baik.</div></div>';
+  h+='<h3 class="sec">🧠 Kuis singkat</h3>';
+  var score=0,ans=0;
+  QUIZ.forEach(function(q,qi){
+    var a=S.quiz[qi];if(a!==null){ans++;if(a===q.a)score++;}
+    h+='<div class="qq"><p>'+(qi+1)+'. '+q.q+'</p>';
+    q.o.forEach(function(o,oi){
+      var cls='';if(a!==null){if(oi===q.a)cls=' ok';else if(oi===a)cls=' no';}
+      h+='<button class="opt'+cls+'" data-act="ans" data-q="'+qi+'" data-o="'+oi+'"'+(a!==null?' disabled':'')+'>'+String.fromCharCode(65+oi)+'. '+o+'</button>';
+    });
+    if(a!==null)h+='<div class="expl">'+(a===q.a?'✅ Benar. ':'❌ Kurang tepat. ')+q.e+'</div>';
+    h+='</div>';
+  });
+  if(ans===QUIZ.length)h+='<div class="cmpbox"><b>Skor kuis: '+score+' / '+QUIZ.length+'.</b> '+(score===3?'Luar biasa! Kamu memahami penerapan mutasi gen dalam kehidupan sehari-hari.':'Baca kembali kesimpulan di atas, lalu coba skenario lain untuk memperkuat pemahamanmu.')+'</div>';
+  return h;
+}
+function renderBody(keepScroll){
+  var b=$('#tabBody'),st=b.scrollTop;
+  b.innerHTML=S.tab==='obs'?obsHTML():S.tab==='cmp'?cmpHTML():conHTML();
+  b.scrollTop=keepScroll?st:0;
+}
+
+/* ================= SIMULATION ================= */
+function log(t,tag,text){S.events.push({t:t,tag:tag,text:text});}
+function liveIndex(c){var n=0;for(var i=0;i<S.cols.length;i++){if(S.cols[i]===c)break;if(S.cols[i].mut!==null)n++;}return n;}
+function flashDish(cls){var d=$('#dishC');if(!d)return;d.classList.remove('fh','fr');void d.offsetWidth;d.classList.add(cls);}
+function applyMut(k){
+  var T=TOOLS[S.tool],r=Math.random();
+  var type=r<T.w.s?'s':(r<T.w.s+T.w.d?'d':'i');
+  var live=S.cols.filter(function(c){return c.mut!==null;});
+  if(type==='d'&&live.length<=12)type='s';
+  var before=mutOf(S.cols),tag='#'+k;
+  if(type==='s'){
+    var c=pick(live),old=c.mut,nb;
+    if(S.tool==='uv'&&old==='C'&&Math.random()<.7)nb='T';
+    else if(S.tool==='ch'&&old==='G'&&Math.random()<.7)nb='A';
+    else nb=pick(['A','C','G','T'].filter(function(x){return x!==old;}));
+    var idx=liveIndex(c);
+    c.mut=nb;
+    c.mark=c.orig===null?'I':(nb===c.orig?'':'S');
+    var after=mutOf(S.cols),ci=Math.floor(idx/3),b4=before.substr(ci*3,3),af=after.substr(ci*3,3);
+    var a1=aaOf(b4),a2=aaOf(af),lab,extra='';
+    if(a1===null||a2===null){lab='terjadi di luar kodon lengkap';}
+    else{
+      extra=' Kodon '+b4+' → '+af+' ('+AA3[a1]+' → '+AA3[a2]+'): ';
+      lab=a1===a2?'<b>senyap (silent)</b>, asam amino tetap':a2==='*'?'<b>nonsense</b>, muncul kodon stop lebih awal':a1==='*'?'kodon stop hilang, protein memanjang':'<b>missense</b>, asam amino berganti';
+    }
+    var pat='';
+    if(S.tool==='uv'&&old==='C'&&nb==='T')pat=' (pola khas UV: C→T)';
+    if(S.tool==='ch'&&old==='G'&&nb==='A')pat=' (pola khas EMS: G→A)';
+    S.cnt.s++;
+    log('s','SUBSTITUSI '+tag,'Basa ke-'+(idx+1)+': '+old+' → '+nb+pat+'.'+extra+lab+'.');
+  }else if(type==='i'){
+    var c2=pick(S.cols),nb2=pick(['A','C','G','T']);
+    var pos=liveIndex(c2)+(c2.mut!==null?1:0);
+    S.cols.splice(S.cols.indexOf(c2)+1,0,{orig:null,mut:nb2,mark:'I'});
+    S.cnt.i++;
+    log('i','INSERSI '+tag,'Basa '+nb2+' disisipkan setelah basa ke-'+pos+'. Jumlah basa +1 → <b>pergeseran kerangka baca (frameshift)</b>; kodon setelahnya berubah.');
+  }else{
+    var c3=pick(live),old3=c3.mut,idx3=liveIndex(c3);
+    if(c3.orig===null){S.cols.splice(S.cols.indexOf(c3),1);}
+    else{c3.mut=null;c3.mark='D';}
+    S.cnt.d++;
+    log('d','DELESI '+tag,'Basa '+old3+' pada posisi '+(idx3+1)+' hilang. Jumlah basa −1 → <b>pergeseran kerangka baca (frameshift)</b>; kodon setelahnya berubah.');
+  }
+}
+function doHit(k){
+  if(S.repair&&Math.random()<0.55){
+    S.cnt.rep++;
+    log('rep','DIPERBAIKI #'+k,'Kerusakan DNA diperbaiki oleh enzim perbaikan DNA sehingga tidak menjadi mutasi.');
+    flashDish('fr');
+  }else{
+    applyMut(k);flashDish('fh');
+  }
+  renderBody(true);
+}
+function runSim(){
+  if(S.running)return;
+  if(!S.tool||!S.sample){shake($('#bench'));flashHint(!S.tool&&!S.sample?'Tarik ALAT dan BAHAN ke meja eksperimen terlebih dahulu.':(!S.tool?'Pilih ALAT (mutagen) terlebih dahulu.':'Pilih BAHAN (sampel) terlebih dahulu.'));return;}
+  var lam=calcLam(),hits=Math.min(14,poisson(lam));
+  S.cols=makeCols(SAMPLES[S.sample].gene);
+  S.events=[];S.result=null;S.cnt={s:0,i:0,d:0,rep:0};S.lastSaved=false;S.hits=hits;S.lam=lam;
+  S.cfg={tool:S.tool,sample:S.sample,I:S.I,D:S.D,shield:S.shield,repair:S.repair};
+  S.running=true;S.tab='obs';S.confirmReset=false;
+  var dur=2400+S.D*220,times=[];
+  for(var i=0;i<hits;i++)times.push(0.12+Math.random()*0.76);
+  times.sort(function(a,b){return a-b;});
+  var k=0,t0=performance.now();
+  $('#beam').classList.add('run');
+  renderAll();
+  function tick(now){
+    var p=Math.min(1,(now-t0)/dur);
+    $('#runFill').style.width=(p*100)+'%';
+    while(k<hits&&p>=times[k]){doHit(k+1);k++;}
+    if(p>=1){finish();return;}
+    raf=requestAnimationFrame(tick);
+  }
+  raf=requestAnimationFrame(tick);
+}
+function finish(){
+  var o=origOf(S.cols),m=mutOf(S.cols),pO=translate(o),pM=translate(m);
+  var cat=classify(o,m,pO,pM);
+  if(S.hits===0)log('none','AMAN','Tidak ada kerusakan DNA yang terjadi pada paparan ini. Urutan gen tetap utuh.');
+  var mut=S.cnt.s+S.cnt.i+S.cnt.d;
+  S.result={cfg:S.cfg,hits:S.hits,lam:S.lam,rep:S.cnt.rep,s:S.cnt.s,i:S.cnt.i,d:S.cnt.d,mut:mut,cat:cat,pO:pO,pM:pM};
+  S.hist.push(S.result);
+  S.running=false;S.runs++;
+  $('#beam').classList.remove('run');
+  $('#runFill').style.width='100%';
+  renderAll();
+  toast(mut===0?'Selesai: tidak ada mutasi yang terjadi.':'Selesai: '+mut+' mutasi terdeteksi → '+CAT[cat].sh);
+}
+function saveScen(){
+  if(S.running)return;
+  if(!S.result){flashHint('Jalankan simulasi dahulu, baru simpan hasilnya.');return;}
+  if(S.lastSaved){toast('Hasil ini sudah tersimpan. Ubah variabel lalu jalankan lagi.');return;}
+  if(S.scen.length>=6){toast('Maksimum 6 skenario. Hapus dahulu di tab Bandingkan.');return;}
+  S.sid++;
+  var copy={};Object.keys(S.result).forEach(function(k){copy[k]=S.result[k];});copy.id=S.sid;
+  S.scen.push(copy);S.lastSaved=true;
+  if(S.scen.length>=2){S.tab='cmp';toast('Skenario #'+S.sid+' tersimpan. Lihat perbandingannya!');}
+  else toast('Skenario #'+S.sid+' tersimpan. Ubah satu variabel lalu jalankan lagi.');
+  renderAll();
+}
+var rstT=0;
+function resetAll(){
+  if(S.running)return;
+  if(S.runs>0&&!S.confirmReset){S.confirmReset=true;renderControls();clearTimeout(rstT);rstT=setTimeout(function(){S.confirmReset=false;renderControls();},3000);return;}
+  clearTimeout(rstT);cancelAnimationFrame(raf);
+  S.tool=null;S.sample=null;S.I=5;S.D=5;S.shield=false;S.repair=true;S.touched=false;S.running=false;S.runs=0;
+  S.cols=null;S.events=[];S.cnt={s:0,i:0,d:0,rep:0};S.hits=0;S.lam=0;S.cfg=null;S.result=null;S.scen=[];S.hist=[];S.sid=0;
+  S.tab='obs';S.quiz=[null,null,null];S.lastSaved=false;S.confirmReset=false;S.tmpHint='';
+  $('#beam').classList.remove('run');$('#runFill').style.width='0%';
+  renderAll();toast('Lab direset. Mulai eksperimen baru!');
+}
+
+/* ================= EVENTS ================= */
+function touch(){S.touched=true;}
+$('#sI').addEventListener('input',function(e){S.I=+e.target.value;touch();renderControls();renderBeam();renderGauge();renderSteps();renderHint();});
+$('#sD').addEventListener('input',function(e){S.D=+e.target.value;touch();renderControls();renderBeam();renderGauge();renderSteps();renderHint();});
+$('#tgShield').addEventListener('click',function(){
+  if(S.running)return;
+  if(S.tool==='ct')flashHint('Pada kontrol tidak ada mutagen, jadi pelindung tidak berpengaruh.');
+  S.shield=!S.shield;touch();renderControls();renderGauge();renderSteps();renderHint();
+});
+$('#tgRepair').addEventListener('click',function(){
+  if(S.running)return;
+  S.repair=!S.repair;touch();renderControls();renderGauge();renderSteps();renderHint();
+});
+$('#bRun').addEventListener('click',runSim);
+$('#bSave').addEventListener('click',saveScen);
+$('#bRst').addEventListener('click',resetAll);
+$('#tabs').addEventListener('click',function(e){
+  var t=e.target.closest?e.target.closest('.tab'):null;if(!t)return;
+  S.tab=t.getAttribute('data-tab');renderTabs();renderBody(false);
+});
+$('#tabBody').addEventListener('click',function(e){
+  var el=e.target.closest?e.target.closest('[data-act]'):null;if(!el)return;
+  var act=el.getAttribute('data-act');
+  if(act==='ans'){
+    var q=+el.getAttribute('data-q'),o=+el.getAttribute('data-o');
+    if(S.quiz[q]===null){S.quiz[q]=o;renderSteps();renderHint();renderBody(true);if(S.quiz.every(function(x){return x!==null;}))toast('Kuis selesai! Eksperimen lengkap 🎉');}
+  }else if(act==='clearScen'){
+    S.scen=[];S.lastSaved=false;renderAll();toast('Semua skenario dihapus.');
+  }
+});
+window.addEventListener('resize',fit);
+window.addEventListener('orientationchange',function(){setTimeout(fit,150);});
+document.addEventListener('dragstart',function(e){e.preventDefault();});
+
+/* ================= INIT ================= */
+buildPalette();
+fit();
+renderAll();
+})();
+</script>
+</body>
+</html>
